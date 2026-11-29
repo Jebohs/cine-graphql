@@ -48,6 +48,11 @@ const checkSesionExiste = async (SesionId: ObjectId) =>{
     return Sesion;
 }
 
+const calcularFin = (inicio: string, duracionMin: number) => {
+    return new Date(new Date(inicio).getTime() + (duracionMin + 15) * 60000);
+    //15 is cleaning time between sessions
+}
+
 
 export const resolvers = {
     Query:{
@@ -201,9 +206,13 @@ export const resolvers = {
             const collection = getSesionesCollection();
         },
 
-        reservar: async (_id:unknown, args: {}) =>{},
+        reservar: async (_id:unknown, args: {}) =>{
 
-        cancelarReserva: async (_id:unknown, args: {}) =>{},
+        },
+
+        cancelarReserva: async (_id:unknown, args: {}) =>{
+
+        },
     },
 
     //todo RESOLVERS FOR OTHER FIELDS
