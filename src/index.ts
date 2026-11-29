@@ -1,3 +1,4 @@
+import "dotenv/config"
 import { ApolloServer } from '@apollo/server';
 import { startStandaloneServer } from '@apollo/server/standalone';
 import { typeDefs } from './schema/index.js';
@@ -14,7 +15,7 @@ const startServer = async() => {
     await connectDB();
 
     const { url } = await startStandaloneServer(Server, {
-        listen: {port: 3001}
+        listen: {port: Number(process.env.port) || 3001}
     });
 
     console.log(`Server is up and running on ${ url }`)
