@@ -52,7 +52,15 @@ const calcularFin = (inicio: string, duracionMin: number) => {
     return new Date(new Date(inicio).getTime() + (duracionMin + 15) * 60000);
     //15 is cleaning time between sessions
 }
-
+//todo add CheckID to other resolvers
+const checkId = (id: string) => {
+    if(!ObjectId.isValid(id)){
+        throw new GraphQLError("ID no es valido", {
+            extensions: {code: "BAD_USER_INPUT"}
+        })
+    }
+    return new ObjectId(id);
+}
 
 export const resolvers = {
     Query:{
@@ -200,6 +208,57 @@ export const resolvers = {
 
         crearSesion: async (_id:unknown, args: {peliculaId:string,salaId:string,inicio:string,precio:number}) =>{
             const collection = getSesionesCollection();
+            const peliculaId = checkId(args.peliculaId);
+            const salaId = checkId(args.salaId); //function checks validity of id, converts it to ObjectID instead of string.
+
+            const inicio = new Date(args.inicio);
+
+            if(inicio.getTime() <= Date.now()){
+                throw new GraphQLError("No se puede crear una sesion en el pasado",{
+                    extensions: {code: "BAD_USER_INPUT"}
+                })
+            }
+
+            if(!Number.isInteger(args.precio) || args.precio <= 0 ){
+                throw new GraphQLError("precio debe ser un entero mayor de 0", {
+                    extensions: {code: "BAD_USER_INPUT"}
+                })
+            }
+            
+            const pelicula = await checkPeliculaExiste(peliculaId);
+            await checkSalaExiste(salaId);
+
+            const fin = calcularFin(inicio.toISOString(), pelicula.duracionMin);
+
+            const sesionSala = await collection.find({
+                salaId, estado:"programada"
+            }).toArray()
+
+            for (const s of sesionSala){
+                const peliculaActual = await checkPeliculaExiste(s.peliculaId);
+                const final = calcularFin(s.inicio, peliculaActual.duracionMin);
+
+                if(new Date(s.inicio) < fin && final > inicio) {
+                    throw new GraphQLError("La sala ya esta programada para esa hora",{
+                        extensions: {code:"CONFLICT"}
+                    });
+                }
+            }
+
+            const nuevaSesion: SesionT = {
+                peliculaId,
+                salaId,
+                inicio: inicio.toISOString(),
+                precio: args.precio,
+                estado: "programada"
+            }
+
+            const insertada = await collection.insertOne(nuevaSesion);
+            
+            const nuevaSesionConId = await collection.findOne({
+                _id: insertada.insertedId
+            });
+            return nuevaSesionConId;
         },
 
         cancelarSesion: async (_id:unknown, args: {}) =>{
