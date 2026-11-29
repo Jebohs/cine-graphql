@@ -41,6 +41,6 @@ export type ReservaT = {
         cliente: string,
         butacas: ButacaT[],
         importe: number,
-        estado: string,
-        creadaEn: EstadoReservaT
+        estado: EstadoReservaT,
+        creadaEn: string
     }
