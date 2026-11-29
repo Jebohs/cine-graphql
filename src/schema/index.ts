@@ -34,6 +34,12 @@ export const typeDefs = `#graphql
         fila: Int!,
         numero: Int!
     }
+
+    type ButacaInput {
+        fila: Int!,
+        numero: Int!
+    }
+    
     type Reserva {
         _id: ID!,
         sesion: Sesion!,
@@ -61,9 +67,9 @@ export const typeDefs = `#graphql
     }
 
     type Mutation {
-        crearPelicula(titulo,duracionMin,edadMinima,genero): Pelicula!
-        crearSala(nombre,filas,butacasPorFila):Sala!
-        crearSesion(peliculaId,salaId,inicio,precio):Sesion!
+        crearPelicula(titulo: String!,duracionMin: Int!,edadMinima: Int!,genero: String!): Pelicula!
+        crearSala(nombre: String!,filas: Int!,butacasPorFila: Int!):Sala!
+        crearSesion(peliculaId: ID!,salaId: ID!,inicio: String!,precio: Int!):Sesion!
         cancelarSesion(id:ID!): Sesion!
         reservar(sesionId:ID!,cliente:String!,butacas:[ButacaInput!]!):Reserva!
         cancelarReserva(id:ID!):Reserva!
