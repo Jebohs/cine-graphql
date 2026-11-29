@@ -114,7 +114,7 @@ export const resolvers = {
         reservasCliente: async (_:unknown , args: {cliente:string}) =>{
             const collection = getReservasCollection();
             return await collection.find({
-                cliente: args.cliente.toLowerCase
+                cliente: args.cliente.toLowerCase()
             }).toArray();
         }
     },
@@ -160,13 +160,46 @@ export const resolvers = {
 
         crearSala: async (_id:unknown , args: {nombre:string,filas:number,butacasPorFila:number})=>{
             const collection = getSalasCollection();
+
+            if (!args.nombre){
+                throw new GraphQLError("Nombre de sala es obligatorio",{
+                    extensions: {code: "BAD_USER_INPUT"}
+                })
+            }
+
+            if(!Number.isInteger(args.filas) || args.filas <= 0){
+                throw new GraphQLError("Numero de filas debe ser un entero mayor de 0", {
+                    extensions: {code: "BAD_USER_INPUT"}
+                })
+            }
+
+            if(!Number.isInteger(args.butacasPorFila) || args.butacasPorFila <= 0){
+                throw new GraphQLError("Nombre de sala es obligatorio",{
+                    extensions: {code: "BAD_USER_INPUT"}
+                })
+            }
+
+            const salaNew:SalaT = {
+                nombre : args.nombre,
+                filas: args.filas,
+                butacasPorFila: args.butacasPorFila
+            }
+
+            const insertada = await collection.insertOne(salaNew);
+            const nuevaSalaConId = await collection.findOne({
+                _id: insertada.insertedId
+            })
+
+            return nuevaSalaConId;
         },
 
         crearSesion: async (_id:unknown, args: {peliculaId:string,salaId:string,inicio:string,precio:number}) =>{
             const collection = getSesionesCollection();
         },
 
-        cancelarSesion: async (_id:unknown, args: {}) =>{},
+        cancelarSesion: async (_id:unknown, args: {}) =>{
+            const collection = getSesionesCollection();
+        },
 
         reservar: async (_id:unknown, args: {}) =>{},
 
