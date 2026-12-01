@@ -15,7 +15,7 @@ const startServer = async() => {
     await connectDB();
 
     const { url } = await startStandaloneServer(Server, {
-        listen: {port: Number(process.env.port) || 3001}
+        listen: {port: Number(process.env.PORT) || 3001}
     });
 
     console.log(`Server is up and running on ${ url }`)
