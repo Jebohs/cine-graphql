@@ -283,7 +283,7 @@ export const resolvers = {
         },
 
         reservar: async (_id:unknown, args: {}) =>{
-
+            
         },
 
         cancelarReserva: async (_id:unknown, args: {}) =>{

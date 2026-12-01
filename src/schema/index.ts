@@ -35,7 +35,7 @@ export const typeDefs = `#graphql
         numero: Int!
     }
 
-    type ButacaInput {
+    input ButacaInput {
         fila: Int!,
         numero: Int!
     }
