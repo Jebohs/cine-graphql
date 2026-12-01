@@ -29,8 +29,8 @@ Before running the project, make sure you have:
 clone the repository and install the project dependencies: 
 
 ```sh
-git clone <repository-url>
-cd <project-folder>
+git clone https://github.com/Jebohs/cine-graphql.git
+cd cine-graphql
 npm install
 ```
 ### Configuration
