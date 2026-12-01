@@ -161,14 +161,21 @@ export const resolvers = {
                 edadMinima: args.edadMinima,
                 genero: args.genero
             }
+            try {
+                const insertada = await collection.insertOne(nuevaPelicula);
 
-            const insertada = await collection.insertOne(nuevaPelicula);
-
-            const nuevaPeliConId = await collection.findOne({
+                const nuevaPeliConId = await collection.findOne({
                 _id: insertada.insertedId
             });
-
-            return nuevaPeliConId;
+                return nuevaPeliConId;
+            }   catch (error: any) {
+                if (error.code !== 11000){ //MongoDB code for duplicates
+                    throw error;
+                }
+                else throw new GraphQLError("Esta pelicula ya existe",{
+                    extensions: {code : "CONFLICT"}
+                })
+            }
         },
 
         crearSala: async (_:unknown , args: {nombre:string,filas:number,butacasPorFila:number})=>{
