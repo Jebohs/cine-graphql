@@ -52,7 +52,7 @@ const calcularFin = (inicio: string, duracionMin: number) => {
     return new Date(new Date(inicio).getTime() + (duracionMin + 15) * 60000);
     //15 is cleaning time between sessions
 }
-//todo add CheckID to other resolvers
+
 const checkId = (id: string) => {
     if(!ObjectId.isValid(id)){
         throw new GraphQLError("ID no es valido", {
@@ -133,7 +133,7 @@ export const resolvers = {
     },
 
     Mutation:{
-        crearPelicula: async (_id:unknown , args: {titulo:string,duracionMin:number,edadMinima:number,genero:string})=>{
+        crearPelicula: async (_:unknown , args: {titulo:string,duracionMin:number,edadMinima:number,genero:string})=>{
             const collection = getPeliculasCollection();
 
             if(!args.titulo || !args.genero) {
@@ -171,7 +171,7 @@ export const resolvers = {
             return nuevaPeliConId;
         },
 
-        crearSala: async (_id:unknown , args: {nombre:string,filas:number,butacasPorFila:number})=>{
+        crearSala: async (_:unknown , args: {nombre:string,filas:number,butacasPorFila:number})=>{
             const collection = getSalasCollection();
 
             if (!args.nombre){
@@ -187,7 +187,7 @@ export const resolvers = {
             }
 
             if(!Number.isInteger(args.butacasPorFila) || args.butacasPorFila <= 0){
-                throw new GraphQLError("Nombre de sala es obligatorio",{
+                throw new GraphQLError("Numero de butacas por fila debe ser un entero mayor que 0",{
                     extensions: {code: "BAD_USER_INPUT"}
                 })
             }
@@ -206,7 +206,7 @@ export const resolvers = {
             return nuevaSalaConId;
         },
 
-        crearSesion: async (_id:unknown, args: {peliculaId:string,salaId:string,inicio:string,precio:number}) =>{
+        crearSesion: async (_:unknown, args: {peliculaId:string,salaId:string,inicio:string,precio:number}) =>{
             const collection = getSesionesCollection();
             const peliculaId = checkId(args.peliculaId);
             const salaId = checkId(args.salaId); //function checks validity of id, converts it to ObjectID instead of string.
@@ -261,7 +261,7 @@ export const resolvers = {
             return nuevaSesionConId;
         },
 
-        cancelarSesion: async (_id:unknown, args: {id: string}) =>{
+        cancelarSesion: async (_:unknown, args: {id: string}) =>{
             const collection = getSesionesCollection();
             const id = checkId(args.id);
             const sesion = await checkSesionExiste(id);
@@ -282,11 +282,100 @@ export const resolvers = {
             return {...sesion , estado: "cancelada"}
         },
 
-        reservar: async (_id:unknown, args: {}) =>{
-            
+        reservar: async (_:unknown, args: {sesionId: string, cliente: string, butacas: ButacaT[]}) =>{
+            const collection = getReservasCollection();
+
+            const sesionId = checkId(args.sesionId);
+            const sesion = await checkSesionExiste(sesionId);
+
+            const asientos:string[] = args.butacas.map(butaca => `F${butaca.fila}-${butaca.numero}`); // creates an array for the seating "F1-3"
+
+            const cliente = args.cliente.trim().toLowerCase(); //normalize email in case it was stored incorrectly
+            if (!cliente.includes("@")) {
+                throw new GraphQLError("Email no valido",{
+                    extensions: {code: "BAD_USER_INPUT"} 
+                });
+            }
+
+            if (sesion.estado !== "programada" || new Date(sesion.inicio) <= new Date()) {
+                throw new GraphQLError("No se puede reservar en una sesion que no esta programada o que ya ha comenzado", {
+                    extensions: {code: "CONFLICT"}
+                })
+            }
+
+            if (args.butacas.length < 1 || args.butacas.length > 6) {
+                throw new GraphQLError("Solo se puede reservar entre 1 y 6 butacas",{
+                    extensions: {code: "BAD_USER_INPUT"}
+                })
+            }
+
+            if(new Set(asientos).size !== asientos.length){
+                throw new GraphQLError("Hay butacas repetidas",{
+                    extensions: {code: "BAD_USER_INPUT"}
+                })
+            }
+
+            const sala = await checkSalaExiste(sesion.salaId);
+
+            for(const b of args.butacas){
+                if(!Number.isInteger(b.fila) || !Number.isInteger(b.numero) || b.fila < 1 || b.fila > sala.filas || b.numero < 1 || b.numero > sala.butacasPorFila){
+                    throw new GraphQLError("Butaca o fila no valida",{
+                        extensions: {code: "BAD_USER_INPUT"}
+                    })
+                }
+            }
+
+            const reservas = await collection.find({sesionId, estado: "confirmada"}).toArray();
+            for (const res of reservas){
+                for(const but of res.butacas) {
+                    if(asientos.includes(`${but.fila}-${but.numero}`)) {
+                        throw new GraphQLError(`La butaca ${but.fila}-${but.numero} ya esta ocupada`,{
+                            extensions: {code: "CONFLICT"}
+                        })
+                    }
+                }
+            }
+
+            const reservasPorCliente = await collection.find({
+                sesionId,
+                cliente,
+                estado: "confirmada"
+            }).toArray();
+
+            let butacasCliente = 0;
+            for(const reserva of reservasPorCliente){
+                butacasCliente += reserva.butacas.length;
+            }
+
+            if(butacasCliente + args.butacas.length > 10) {
+                throw new GraphQLError("El cliente no puede tener mas de 10 butacas",{
+                    extensions: {code: "CONFLICT"}
+                })
+            }
+
+            let importe = sesion.precio * args.butacas.length;
+            if(args.butacas.length >= 4){
+                importe = Math.floor(importe * 90/100) //rounded down
+            }
+
+            const nuevaReserva: ReservaT = {
+                sesionId,
+                cliente,
+                butacas: args.butacas,
+                importe,
+                estado: "confirmada",
+                creadaEn: new Date().toISOString()
+            }
+            const resultado = await collection.insertOne(nuevaReserva);
+
+            return {
+                ...nuevaReserva,
+                _id: resultado.insertedId
+            };
+
         },
 
-        cancelarReserva: async (_id:unknown, args: {}) =>{
+        cancelarReserva: async (_:unknown, args: {}) =>{
 
         },
     },
