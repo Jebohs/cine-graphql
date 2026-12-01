@@ -408,5 +408,31 @@ export const resolvers = {
         aforo: (parent: SalaT) => {
             return parent.filas * parent.butacasPorFila
         }
+    },
+
+    Pelicula: {
+        sesiones: async (parent: PeliculaT)=>{
+            const collection = getSesionesCollection();
+
+            return await collection.find({peliculaId: parent._id!}).sort({ inicio:1 }).toArray()
+        }
+    },
+    Sesion: {
+        pelicula: async (parent: SesionT) =>{
+            return await checkPeliculaExiste(parent.peliculaId)
+        },
+        sala: async(parent: SesionT) =>{
+            return await checkSalaExiste(parent.salaId)
+        },
+        fin: async(parent: SesionT) =>{
+            const pelicula = await checkPeliculaExiste(parent.peliculaId);
+            return calcularFin(parent.inicio, pelicula.duracionMin).toISOString()
+        }
+        //todo calculate free seating remaining
+    },
+    Reserva: {
+        sesion: async(parent: ReservaT) =>{
+            return await checkSesionExiste(parent.sesionId);
+        }
     }
 }
