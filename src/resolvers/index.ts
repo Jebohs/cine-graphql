@@ -75,7 +75,7 @@ export const resolvers = {
         },
 
         pelicula: async (_: unknown, args: {id: string}) =>{
-            const id = new ObjectId(args.id);
+            const id = checkId(args.id);
             const collection = getPeliculasCollection();
 
             return collection.findOne({_id : id});
@@ -118,7 +118,7 @@ export const resolvers = {
         },
 
         sesion: async (_: unknown, args: {id: string}) =>{
-            const id = new ObjectId(args.id);
+            const id = checkId(args.id);
             const collection = getSesionesCollection();
 
             return await collection.findOne({_id: id});
