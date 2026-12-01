@@ -329,7 +329,7 @@ export const resolvers = {
             for (const res of reservas){
                 for(const but of res.butacas) {
                     if(asientos.includes(`F${but.fila}-${but.numero}`)) {
-                        throw new GraphQLError(`La butaca ${but.fila}-${but.numero} ya esta ocupada`,{
+                        throw new GraphQLError(`La butaca F${but.fila}-${but.numero} ya esta ocupada`,{
                             extensions: {code: "CONFLICT"}
                         })
                     }
@@ -390,8 +390,13 @@ export const resolvers = {
                 })
             }
 
-            //todo ADD HOUR CHECKER BEFORE CANCELLING
-
+            const sesion = checkSesionExiste(reserva.sesionId);
+            if(new Date((await sesion).inicio).getTime() - Date.now() < 60 * 60000){ //60 minutes * 60 000 ms
+                throw new GraphQLError("Solo se puede cancelar la sesion cuando queda mas de 1 hora", {
+                    extensions: {code: "CONFLICT"}
+                })
+            }
+            
             await collection.updateOne({_id:id}, {$set: {estado: "cancelada"}})
 
             return await collection.findOne({_id:id})
