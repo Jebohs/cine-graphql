@@ -261,8 +261,25 @@ export const resolvers = {
             return nuevaSesionConId;
         },
 
-        cancelarSesion: async (_id:unknown, args: {}) =>{
+        cancelarSesion: async (_id:unknown, args: {id: string}) =>{
             const collection = getSesionesCollection();
+            const id = checkId(args.id);
+            const sesion = await checkSesionExiste(id);
+            
+            if(sesion.estado === "cancelada"){
+                throw new GraphQLError("La sesion ya fue cancelada", {
+                    extensions:{code: "CONFLICT"}
+                })
+            }   
+
+            await collection.updateOne({_id: id}, { $set: {estado: "cancelada"} })
+
+            const reservas = getReservasCollection(); //cancel all related reservations
+            await reservas.updateMany(
+                { sesionId: id, estado: "confirmada"},{ $set: {estado: "cancelada"} }
+            )
+
+            return {...sesion , estado: "cancelada"}
         },
 
         reservar: async (_id:unknown, args: {}) =>{
