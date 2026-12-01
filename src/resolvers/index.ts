@@ -328,7 +328,7 @@ export const resolvers = {
             const reservas = await collection.find({sesionId, estado: "confirmada"}).toArray();
             for (const res of reservas){
                 for(const but of res.butacas) {
-                    if(asientos.includes(`${but.fila}-${but.numero}`)) {
+                    if(asientos.includes(`F${but.fila}-${but.numero}`)) {
                         throw new GraphQLError(`La butaca ${but.fila}-${but.numero} ya esta ocupada`,{
                             extensions: {code: "CONFLICT"}
                         })
@@ -375,8 +375,26 @@ export const resolvers = {
 
         },
 
-        cancelarReserva: async (_:unknown, args: {}) =>{
+        cancelarReserva: async (_:unknown, args: {id: string}) =>{
+            const collection = getReservasCollection();
+            const id = checkId(args.id);
+            const reserva = await collection.findOne({_id: id});
+            if(!reserva){
+                throw new GraphQLError("Reserva no existe",{
+                    extensions: {code: "NOT_FOUND"}
+                })
+            }
+            if(reserva.estado === "cancelada"){
+                throw new GraphQLError("Reserva ya esta cancelada",{
+                    extensions: {code: "CONFLICT"}
+                })
+            }
 
+            //todo ADD HOUR CHECKER BEFORE CANCELLING
+
+            await collection.updateOne({_id:id}, {$set: {estado: "cancelada"}})
+
+            return await collection.findOne({_id:id})
         },
     },
 
