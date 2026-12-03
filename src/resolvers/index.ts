@@ -92,7 +92,7 @@ export const resolvers = {
 
             if (pagina < 1 || limite < 1 || limite> 50){
                 throw new GraphQLError("Paginas no validas",{
-                    extensions: {code:  "BAD_UDER_INPUT" }
+                    extensions: {code:  "BAD_USER_INPUT" }
                 });
             }
             const filter: any = {};
@@ -136,7 +136,7 @@ export const resolvers = {
         crearPelicula: async (_:unknown , args: {titulo:string,duracionMin:number,edadMinima:number,genero:string})=>{
             const collection = getPeliculasCollection();
 
-            if(!args.titulo || !args.genero) {
+            if(!args.titulo.trim() || !args.genero.trim()) {
                 throw new GraphQLError("Titulo o genero son obligatorios", {
                     extensions: {code: "BAD_USER_INPUT"}
                 })
@@ -156,7 +156,7 @@ export const resolvers = {
             }
 
             const nuevaPelicula:PeliculaT ={
-                titulo: args.titulo,
+                titulo: args.titulo.trim(),
                 duracionMin: args.duracionMin,
                 edadMinima: args.edadMinima,
                 genero: args.genero
@@ -200,7 +200,7 @@ export const resolvers = {
             }
 
             const salaNew:SalaT = {
-                nombre : args.nombre,
+                nombre : args.nombre.trim(),
                 filas: args.filas,
                 butacasPorFila: args.butacasPorFila
             }
@@ -399,7 +399,7 @@ export const resolvers = {
 
             const sesion = checkSesionExiste(reserva.sesionId);
             if(new Date((await sesion).inicio).getTime() - Date.now() < 60 * 60000){ //60 minutes * 60 000 ms
-                throw new GraphQLError("Solo se puede cancelar la sesion cuando queda mas de 1 hora", {
+                throw new GraphQLError("Solo se puede cancelar la reserva cuando queda mas de 1 hora", {
                     extensions: {code: "CONFLICT"}
                 })
             }
@@ -449,6 +449,21 @@ export const resolvers = {
                 ocupadas += reserva.butacas.length;
             }
             return sala.filas * sala.butacasPorFila - ocupadas;
+        },
+
+        ocupadas: async(parent: SesionT) =>{ 
+            const collection = getReservasCollection();
+            const reservas = await collection.find({
+                sesionId: parent._id!,
+                estado:"confirmada"
+            }).toArray();
+                
+            const butacasOcupadas: ButacaT[] = [];
+
+            for(const reserva of reservas){
+                butacasOcupadas.push(...reserva.butacas);
+            }
+            return butacasOcupadas;
         }
     },
         //todo butacasOcupadas
