@@ -41,6 +41,26 @@ cp .env.example .env
 Open the `.env` and configure the database connection info.
 
 **NOTE**: Exclude your `.env` from version control
+
+### Start MongoDB
+**Option A: local with Docker**
+```sh
+docker run -d --name cine-mongo -p 27017:27017 mongo:7
+```
+Then set this in your `.env`:
+```
+MONGO_URI=mongodb://localhost:27017/
+DB_NAME=cine
+```
+To stop and start it again later:
+```sh
+docker stop cine-mongo
+docker start cine-mongo
+```
+
+**Option B: MongoDB Atlas**
+Create a free cluster, add your IP to the access list, and copy the connection string into `MONGO_URI` in your `.env`.
+
 ### Launch
 Once everything is installed and configured, run 
 ```sh
